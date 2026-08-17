@@ -17,7 +17,7 @@ const player = {
     x: canvas.width / 2,
     y: canvas.height / 2,
     size: 20,
-    speed: 8, // Increased speed
+    speed: 8, 
     color: "blue"
 };
 
@@ -45,6 +45,12 @@ let keyBuffer = [];
 
 window.addEventListener("keydown", (e) => {
     if (keys.hasOwnProperty(e.key)) keys[e.key] = true;
+
+    // --- DISABLE CHEAT CODE ---
+    if (e.key === 'p' || e.key === 'P') {
+        invincible = false;
+        
+    }
 
     keyBuffer.push(e.key);
     if (keyBuffer.length > 6) {
@@ -157,11 +163,10 @@ function update() {
             if (checkCollision(player, enemy) && !invincible) {
                 gameState = "gameOver";
             } 
-            else if (!enemy.dodged && checkGraze(player, enemy, 10)) { // Increased to 10
+            else if (!enemy.dodged && checkGraze(player, enemy, 20)) { // Increased to 20
                 enemy.dodged = true; 
                 dodgeMeter += 10;
                 if (dodgeMeter > maxDodge) dodgeMeter = maxDodge;
-                
             }
         }
 

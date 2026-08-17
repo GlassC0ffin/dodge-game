@@ -30,3 +30,13 @@
    Prompt: Change the ultimate to a circular nova explosion that expands outward from the player's position.
    Rejected: I deleted the line that changed the player's color to transparent, because turning invisible after using the ultimate 
    made the game unplayable.
+
+9. Tool: Google Gemini
+   Prompt: Increase player speed to 8 and increase the graze radius to 10 pixels.
+   Rejected: I removed the line that dropped the player's speed to 1 after dodging, because it broke the movement mechanics 
+   completely.
+
+10. Tool: Google Gemini
+    Prompt: Increase the graze radius to 20 pixels and make pressing 'p' disable the cheat code.
+    Rejected: I deleted the line that increased the player's size to 200 when pressing 'p', because it made the character instantly 
+    die by touching everything.
