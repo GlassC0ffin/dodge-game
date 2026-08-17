@@ -11,8 +11,7 @@ const ctx = canvas.getContext("2d");
 let gameState = "playing";
 let dodgeMeter = 0;
 let maxDodge = 100;
-
-let invincible = false; // Tracks if the cheat code is active
+let invincible = false; 
 
 const player = {
     x: canvas.width / 2,
@@ -20,6 +19,15 @@ const player = {
     size: 20,
     speed: 5,
     color: "blue"
+};
+
+// The new wave object
+let wave = {
+    active: false,
+    x: 0,
+    width: 30,
+    speed: 15,
+    color: "cyan"
 };
 
 let enemies = []; 
@@ -33,22 +41,18 @@ const keys = {
     " ": false 
 };
 
-let keyBuffer = []; // Remembers the last few keys pressed
+let keyBuffer = []; 
 
 window.addEventListener("keydown", (e) => {
     if (keys.hasOwnProperty(e.key)) keys[e.key] = true;
 
-    // --- CHEAT CODE LOGIC ---
     keyBuffer.push(e.key);
-    // Keep the buffer at exactly 6 keystrokes
     if (keyBuffer.length > 6) {
         keyBuffer.shift(); 
     }
     
-    // Check if the sequence matches up, down, left, right, down, up
     if (keyBuffer.join(',') === "ArrowUp,ArrowDown,ArrowLeft,ArrowRight,ArrowDown,ArrowUp") {
         invincible = true;
-        
     }
 });
 
@@ -78,7 +82,6 @@ function update() {
     if (gameState === "playing") {
         frameCount++;
 
-        // Passive Dodge Generation: Add 2.5% every 600 frames (approx 10 seconds)
         if (frameCount % 600 === 0) {
             dodgeMeter += 2.5;
             if (dodgeMeter > maxDodge) dodgeMeter = maxDodge;
@@ -90,13 +93,29 @@ function update() {
         if (keys.ArrowLeft && player.x > 0) player.x -= player.speed;
         if (keys.ArrowRight && player.x < canvas.width - player.size) player.x += player.speed;
 
-        // 2. Ultimate Explosion
-        if (keys[" "] && dodgeMeter >= maxDodge) {
-            enemies = []; 
+        // 2. Ultimate Wave Trigger
+        if (keys[" "] && dodgeMeter >= maxDodge && !wave.active) {
+            wave.active = true;
+            wave.x = 0; // Start at the left edge
             dodgeMeter = 0; 
+            
+    
         }
 
-        // 3. Spawn enemy
+        // 3. Move the wave and destroy enemies behind it
+        if (wave.active) {
+            wave.x += wave.speed;
+            
+            // Only keep enemies that are further right than the wave
+            enemies = enemies.filter(enemy => enemy.x > wave.x);
+            
+            // Stop the wave when it goes off screen
+            if (wave.x > canvas.width) {
+                wave.active = false;
+            }
+        }
+
+        // 4. Spawn enemy
         if (frameCount % 15 === 0) {
             let startX, startY;
             let edge = Math.floor(Math.random() * 4);
@@ -118,7 +137,7 @@ function update() {
             });
         }
 
-        // 4. Move enemies and check interactions
+        // 5. Move enemies and check interactions
         for (let i = 0; i < enemies.length; i++) {
             let enemy = enemies[i];
             enemy.changeTimer--;
@@ -132,11 +151,9 @@ function update() {
             enemy.x += enemy.vx;
             enemy.y += enemy.vy;
 
-            // Did it hit us? (Only kill the player if invincible is FALSE)
             if (checkCollision(player, enemy) && !invincible) {
                 gameState = "gameOver";
             } 
-            // Did it graze us?
             else if (!enemy.dodged && checkGraze(player, enemy, 6)) {
                 enemy.dodged = true; 
                 dodgeMeter += 10;
@@ -144,7 +161,7 @@ function update() {
             }
         }
 
-        // 5. Remove off-screen enemies
+        // 6. Remove off-screen enemies
         enemies = enemies.filter(enemy => 
             enemy.x > -200 && enemy.x < canvas.width + 200 &&
             enemy.y > -200 && enemy.y < canvas.height + 200
@@ -159,7 +176,6 @@ function draw() {
     if (gameState === "playing") {
         ctx.fillStyle = player.color;
         
-        // Make the player blink gold if invincible
         if (invincible && frameCount % 10 < 5) {
             ctx.fillStyle = "gold";
         }
@@ -169,6 +185,12 @@ function draw() {
         for (let i = 0; i < enemies.length; i++) {
             ctx.fillStyle = enemies[i].color;
             ctx.fillRect(enemies[i].x, enemies[i].y, enemies[i].size, enemies[i].size);
+        }
+
+        // Draw the sweeping wave
+        if (wave.active) {
+            ctx.fillStyle = wave.color;
+            ctx.fillRect(wave.x, 0, wave.width, canvas.height);
         }
 
         ctx.fillStyle = "white";
