@@ -17,11 +17,10 @@ const player = {
     x: canvas.width / 2,
     y: canvas.height / 2,
     size: 20,
-    speed: 5,
+    speed: 8, // Increased speed
     color: "blue"
 };
 
-// The expanding explosion object
 let explosion = {
     active: false,
     x: 0,
@@ -97,31 +96,23 @@ function update() {
         // 2. Ultimate Nova Trigger
         if (keys[" "] && dodgeMeter >= maxDodge && !explosion.active) {
             explosion.active = true;
-            // Center the explosion on the player
             explosion.x = player.x + player.size / 2;
             explosion.y = player.y + player.size / 2;
             explosion.radius = 0;
             dodgeMeter = 0; 
-            
-    
         }
 
-        // 3. Expand the explosion and destroy enemies inside it
+        // 3. Expand explosion
         if (explosion.active) {
             explosion.radius += explosion.speed;
             
             enemies = enemies.filter(enemy => {
-                // Find the center of the enemy
                 let enemyCenterX = enemy.x + enemy.size / 2;
                 let enemyCenterY = enemy.y + enemy.size / 2;
-                // Calculate distance from explosion center to enemy center
                 let dist = Math.hypot(enemyCenterX - explosion.x, enemyCenterY - explosion.y);
-                
-                // Only keep enemies that are further away than the current explosion radius
                 return dist > explosion.radius; 
             });
             
-            // Stop explosion when it is big enough to cover the whole screen
             if (explosion.radius > canvas.width + canvas.height) {
                 explosion.active = false;
             }
@@ -166,10 +157,11 @@ function update() {
             if (checkCollision(player, enemy) && !invincible) {
                 gameState = "gameOver";
             } 
-            else if (!enemy.dodged && checkGraze(player, enemy, 6)) {
+            else if (!enemy.dodged && checkGraze(player, enemy, 10)) { // Increased to 10
                 enemy.dodged = true; 
                 dodgeMeter += 10;
                 if (dodgeMeter > maxDodge) dodgeMeter = maxDodge;
+                
             }
         }
 
@@ -186,7 +178,6 @@ function draw() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (gameState === "playing") {
-        // Draw the expanding explosion first so it sits under the player
         if (explosion.active) {
             ctx.fillStyle = explosion.color;
             ctx.beginPath();
