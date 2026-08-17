@@ -21,12 +21,13 @@ const player = {
     color: "blue"
 };
 
-// The new wave object
-let wave = {
+// The expanding explosion object
+let explosion = {
     active: false,
     x: 0,
-    width: 30,
-    speed: 15,
+    y: 0,
+    radius: 0,
+    speed: 20,
     color: "cyan"
 };
 
@@ -93,25 +94,36 @@ function update() {
         if (keys.ArrowLeft && player.x > 0) player.x -= player.speed;
         if (keys.ArrowRight && player.x < canvas.width - player.size) player.x += player.speed;
 
-        // 2. Ultimate Wave Trigger
-        if (keys[" "] && dodgeMeter >= maxDodge && !wave.active) {
-            wave.active = true;
-            wave.x = 0; // Start at the left edge
+        // 2. Ultimate Nova Trigger
+        if (keys[" "] && dodgeMeter >= maxDodge && !explosion.active) {
+            explosion.active = true;
+            // Center the explosion on the player
+            explosion.x = player.x + player.size / 2;
+            explosion.y = player.y + player.size / 2;
+            explosion.radius = 0;
             dodgeMeter = 0; 
             
     
         }
 
-        // 3. Move the wave and destroy enemies behind it
-        if (wave.active) {
-            wave.x += wave.speed;
+        // 3. Expand the explosion and destroy enemies inside it
+        if (explosion.active) {
+            explosion.radius += explosion.speed;
             
-            // Only keep enemies that are further right than the wave
-            enemies = enemies.filter(enemy => enemy.x > wave.x);
+            enemies = enemies.filter(enemy => {
+                // Find the center of the enemy
+                let enemyCenterX = enemy.x + enemy.size / 2;
+                let enemyCenterY = enemy.y + enemy.size / 2;
+                // Calculate distance from explosion center to enemy center
+                let dist = Math.hypot(enemyCenterX - explosion.x, enemyCenterY - explosion.y);
+                
+                // Only keep enemies that are further away than the current explosion radius
+                return dist > explosion.radius; 
+            });
             
-            // Stop the wave when it goes off screen
-            if (wave.x > canvas.width) {
-                wave.active = false;
+            // Stop explosion when it is big enough to cover the whole screen
+            if (explosion.radius > canvas.width + canvas.height) {
+                explosion.active = false;
             }
         }
 
@@ -174,23 +186,23 @@ function draw() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (gameState === "playing") {
+        // Draw the expanding explosion first so it sits under the player
+        if (explosion.active) {
+            ctx.fillStyle = explosion.color;
+            ctx.beginPath();
+            ctx.arc(explosion.x, explosion.y, explosion.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
         ctx.fillStyle = player.color;
-        
         if (invincible && frameCount % 10 < 5) {
             ctx.fillStyle = "gold";
         }
-        
         ctx.fillRect(player.x, player.y, player.size, player.size);
         
         for (let i = 0; i < enemies.length; i++) {
             ctx.fillStyle = enemies[i].color;
             ctx.fillRect(enemies[i].x, enemies[i].y, enemies[i].size, enemies[i].size);
-        }
-
-        // Draw the sweeping wave
-        if (wave.active) {
-            ctx.fillStyle = wave.color;
-            ctx.fillRect(wave.x, 0, wave.width, canvas.height);
         }
 
         ctx.fillStyle = "white";
